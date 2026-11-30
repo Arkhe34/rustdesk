@@ -1,9 +1,8 @@
-name: Arkhe Destek - Windows Build
+name: Arkhe Destek - Windows & macOS Build
 
-# Arkhe Ajans markali RustDesk istemcisi (yalnizca Windows x86_64).
+# Arkhe Ajans markali RustDesk istemcisi (Windows x64 + macOS Apple Silicon & Intel).
 # Sunucu + public key libs/hbb_common (Arkhe34/hbb_common fork) icine gomulu.
-# flutter-build.yml icinde Windows disi tum job'lar ve MSI adimlari devre disi.
-# Elle tetiklenir: Actions -> "Arkhe Destek - Windows Build" -> Run workflow.
+# Elle tetiklenir: Actions -> "Arkhe Destek - Windows & macOS Build" -> Run workflow.
 
 on:
   workflow_dispatch:
