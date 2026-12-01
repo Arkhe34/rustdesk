@@ -892,20 +892,32 @@ def build_deb_from_folder(version, binary_folder, want_drm=False):
 
 
 def build_flutter_dmg(version, features):
+    target_triple = os.environ.get('CARGO_BUILD_TARGET', '').strip()
     if not skip_cargo:
         # set minimum osx build target, now is 10.14, which is the same as the flutter xcode project
+        target_flag = f'--target {target_triple}' if target_triple else ''
         system2(
-            f'MACOSX_DEPLOYMENT_TARGET=10.14 cargo build --locked --features {features} --release')
+            f'MACOSX_DEPLOYMENT_TARGET=10.14 cargo build --locked {target_flag} --features {features} --release')
+    if target_triple:
+        os.makedirs('target/release', exist_ok=True)
+        system2(
+            f'cp -f target/{target_triple}/release/liblibrustdesk.dylib target/release/liblibrustdesk.dylib')
+        system2(
+            f'cp -f target/{target_triple}/release/service target/release/service')
     # copy dylib
     system2(
         "cp target/release/liblibrustdesk.dylib target/release/librustdesk.dylib")
     os.chdir('flutter')
-    # cargo builds a single-arch dylib for the host; restrict Xcode to the same arch
+    # cargo builds a single-arch dylib for the target; restrict Xcode to the same arch
     # so the universal-by-default ARCHS_STANDARD doesn't try to link a missing slice.
     # FLUTTER_XCODE_* env vars are forwarded to xcodebuild as build settings.
-    mac_arch = 'arm64' if platform.machine().lower() in ('arm64', 'aarch64') else 'x86_64'
+    if target_triple == 'aarch64-apple-darwin' or platform.machine().lower() in ('arm64', 'aarch64'):
+        mac_arch = 'arm64'
+    else:
+        mac_arch = 'x86_64'
+    only_active = 'NO' if target_triple else 'YES'
     system2(
-        f'FLUTTER_XCODE_ARCHS={mac_arch} FLUTTER_XCODE_ONLY_ACTIVE_ARCH=YES flutter build macos --release')
+        f'FLUTTER_XCODE_ARCHS={mac_arch} FLUTTER_XCODE_ONLY_ACTIVE_ARCH={only_active} flutter build macos --release')
     system2('cp -rf ../target/release/service ./build/macos/Build/Products/Release/RustDesk.app/Contents/MacOS/')
     '''
     system2(
