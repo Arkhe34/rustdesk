@@ -11,6 +11,16 @@ on:
         description: "Ciktilarin yuklenecegi prerelease etiketi"
         required: false
         default: "arkhe-windows"
+      target-platform:
+        description: "Derlenecek platform"
+        required: false
+        type: choice
+        default: "all"
+        options:
+          - all
+          - windows
+          - macos-arm64
+          - macos-x64
 
 # flutter-build.yml icindeki job'lar (kapali olanlar dahil) baslangicta dogrulanir;
 # generate-sbom 'contents: write' istedigi ve Windows job'unun "Publish Release"
@@ -25,3 +35,4 @@ jobs:
     with:
       upload-artifact: true
       upload-tag: ${{ inputs.upload-tag }}
+      target-platform: ${{ inputs.target-platform }}

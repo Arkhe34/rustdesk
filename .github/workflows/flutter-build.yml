@@ -9,6 +9,9 @@ on:
       upload-tag:
         type: string
         default: "nightly"
+      target-platform:
+        type: string
+        default: "all"
 
 # NOTE: F-Droid builder script 'flutter/build_fdroid.sh' reads environment
 # variables from this workflow!
@@ -83,6 +86,7 @@ jobs:
     uses: ./.github/workflows/bridge.yml
 
   build-RustDeskTempTopMostWindow:
+    if: ${{ inputs.target-platform == 'all' || inputs.target-platform == 'windows' }}
     uses: ./.github/workflows/third-party-RustDeskTempTopMostWindow.yml
     strategy:
       fail-fast: false
@@ -100,6 +104,7 @@ jobs:
       target_version: Windows10
 
   build-for-windows-flutter:
+    if: ${{ inputs.target-platform == 'all' || inputs.target-platform == 'windows' }}
     name: ${{ matrix.job.target }}
     needs: [build-RustDeskTempTopMostWindow, generate-bridge]
     runs-on: ${{ matrix.job.os }}
@@ -727,29 +732,31 @@ jobs:
       #       flutter/build/ios/ipa/*.ipa
 
 
+  mac-matrix:
+    if: ${{ inputs.target-platform == 'all' || inputs.target-platform == 'macos-arm64' || inputs.target-platform == 'macos-x64' }}
+    runs-on: ubuntu-latest
+    outputs:
+      jobs: ${{ steps.set.outputs.jobs }}
+    steps:
+      - id: set
+        run: |
+          if [ "${{ inputs.target-platform }}" = "macos-arm64" ]; then
+            echo 'jobs=[{"target":"aarch64-apple-darwin","os":"macos-latest","extra-build-args":"--screencapturekit","arch":"aarch64","vcpkg-triplet":"arm64-osx"}]' >> "$GITHUB_OUTPUT"
+          elif [ "${{ inputs.target-platform }}" = "macos-x64" ]; then
+            echo 'jobs=[{"target":"x86_64-apple-darwin","os":"macos-15-intel","extra-build-args":"","arch":"x86_64","vcpkg-triplet":"x64-osx"}]' >> "$GITHUB_OUTPUT"
+          else
+            echo 'jobs=[{"target":"x86_64-apple-darwin","os":"macos-15-intel","extra-build-args":"","arch":"x86_64","vcpkg-triplet":"x64-osx"},{"target":"aarch64-apple-darwin","os":"macos-latest","extra-build-args":"--screencapturekit","arch":"aarch64","vcpkg-triplet":"arm64-osx"}]' >> "$GITHUB_OUTPUT"
+          fi
+
   build-for-macOS:
+    if: ${{ inputs.target-platform == 'all' || inputs.target-platform == 'macos-arm64' || inputs.target-platform == 'macos-x64' }}
     name: ${{ matrix.job.target }}
     runs-on: ${{ matrix.job.os }}
-    needs: [generate-bridge]
+    needs: [generate-bridge, mac-matrix]
     strategy:
       fail-fast: false
       matrix:
-        job:
-          - {
-              target: x86_64-apple-darwin,
-              os: macos-15-intel, #macos-latest or macos-14 use M1 now, https://docs.github.com/en/actions/using-github-hosted-runners/about-github-hosted-runners/about-github-hosted-runners#:~:text=14%20GB-,macos%2Dlatest%20or%20macos%2D14,-The%20macos%2Dlatestlabel
-              extra-build-args: "",
-              arch: x86_64,
-              vcpkg-triplet: x64-osx,
-            }
-          - {
-              target: aarch64-apple-darwin,
-              os: macos-latest,
-              # extra-build-args: "--disable-flutter-texture-render", # disable this for mac, because we see a lot of users reporting flickering both on arm and x64, and we can not confirm if texture rendering has better performance if htere is no vram, https://github.com/rustdesk/rustdesk/issues/6296
-              extra-build-args: "--screencapturekit",
-              arch: aarch64,
-              vcpkg-triplet: arm64-osx,
-            }
+        job: ${{ fromJSON(needs.mac-matrix.outputs.jobs) }}
     steps:
       - name: Export GitHub Actions cache environment variables
         uses: actions/github-script@d7906e4ad0b1822421a7e6a35d5ca353c962f410 # v6
